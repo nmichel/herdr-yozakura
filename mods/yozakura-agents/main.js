@@ -94,6 +94,10 @@ const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
 const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
 // A status light rather than the theme's idle grey, readable on dark and light.
 
+// Working: braille frames, ~8 a second: each animation frame redraws the whole window.
+const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+const spinner = (color, size = 13) => div().text_size(size).text_color(color).frames(SPIN, 120).child(SPIN[0]);
+
 // While an agent works, a small dancer plays in its card's top right corner (an animated GIF:
 // GPUI plays it by itself, no timer); not working but with commands still running in its
 // background (see scan), the dancer stays, dimmed. Each agent keeps its own, picked by its number, so
@@ -369,13 +373,13 @@ export default class Agents extends View {
 
   // The activity on the right of a row, in a 14px slot so every row lines up:
   // working spins, blocked (waiting for you) warns, idle and done show a green dot; idle with
-  // commands still running in its background, a green spinner: nothing to do, but busy.
+  // commands still running in its background, a green clock: nothing to do, but busy.
   status(t, a) {
     const slot = h_flex().size(14).flex_none().items_center().justify_center();
-    if (a.status === "working") return slot.child(svg("mods/yozakura-chrome/spinner.svg").size(12).text_color(t.working).spin(900));
+    if (a.status === "working") return slot.child(spinner(t.working));
     if (a.status === "blocked") return slot.child(svg("mods/yozakura-agents/warning.svg").size(14).text_color(t.blocked));
     if ((a.status === "idle" || a.status === "done") && this.background?.get(a.address))
-      return slot.child(svg("mods/yozakura-chrome/spinner.svg").size(12).text_color(t.ansi2).spin(900));
+      return slot.child(svg("mods/yozakura-chrome/clock.svg").size(12).text_color(t.ansi2));
     if (a.status === "idle" || a.status === "done") return slot.child(div().size(8).rounded(4).bg(t.ansi2));
     return slot;
   }

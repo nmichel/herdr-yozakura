@@ -11,11 +11,15 @@ const islandFill = (c) => {
   return c + Math.round(Math.max(0, o) * 255).toString(16).padStart(2, "0");
 };
 
+// Working: braille frames, ~8 a second: each animation frame redraws the whole window.
+const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+const spinner = (color, size = 13) => div().text_size(size).text_color(color).frames(SPIN, 120).child(SPIN[0]);
+
 // The agents' activity, as in yozakura-agents: working spins, blocked (waiting for you)
 // warns, idle and done show a green dot.
 function status(t, s) {
   const slot = h_flex().size(14).flex_none().items_center().justify_center();
-  if (s === "working") return slot.child(svg("mods/yozakura-chrome/spinner.svg").size(12).text_color(t.working).spin(900));
+  if (s === "working") return slot.child(spinner(t.working));
   if (s === "blocked") return slot.child(svg("mods/yozakura-agents/warning.svg").size(14).text_color(t.blocked));
   return slot.child(div().size(8).rounded(4).bg(t.ansi2));
 }

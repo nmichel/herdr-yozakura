@@ -87,13 +87,17 @@ export function tone(t, status) {
   return t[status] ?? t.unknown;
 }
 
+// Working: braille frames, ~8 a second: each animation frame redraws the whole window.
+const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+const spinner = (color, size = 13) => div().text_size(size).text_color(color).frames(SPIN, 120).child(SPIN[0]);
+
 // A space's activity, as in yozakura-agents: working spins, blocked (waiting for you)
 // warns, idle and done show a green dot; idle with commands still running in an agent's
-// background, a green spinner: nothing to do, but busy.
+// background, a green clock: nothing to do, but busy.
 function status(t, s) {
   const slot = h_flex().size(14).flex_none().items_center().justify_center();
-  if (s === "working") return slot.child(svg("mods/yozakura-chrome/spinner.svg").size(12).text_color(t.working).spin(900));
-  if (s === "background") return slot.child(svg("mods/yozakura-chrome/spinner.svg").size(12).text_color(t.ansi2).spin(900));
+  if (s === "working") return slot.child(spinner(t.working));
+  if (s === "background") return slot.child(svg("mods/yozakura-chrome/clock.svg").size(12).text_color(t.ansi2));
   if (s === "blocked") return slot.child(svg("mods/yozakura-agents/warning.svg").size(14).text_color(t.blocked));
   return slot.child(div().size(8).rounded(4).bg(t.ansi2));
 }
@@ -101,8 +105,8 @@ function status(t, s) {
 // The same, small, on a tile of the rail: a round badge over the letter's bottom right
 // corner, ringed by the card's color so it reads on any pigment.
 function badge(t, s) {
-  const mark = s === "working" ? svg("mods/yozakura-chrome/spinner.svg").size(8).text_color(t.working).spin(900)
-    : s === "background" ? svg("mods/yozakura-chrome/spinner.svg").size(8).text_color(t.ansi2).spin(900)
+  const mark = s === "working" ? spinner(t.working, 9)
+    : s === "background" ? svg("mods/yozakura-chrome/clock.svg").size(8).text_color(t.ansi2)
     : s === "blocked" ? svg("mods/yozakura-agents/warning.svg").size(9).text_color(t.blocked)
     : div().size(6).rounded(3).bg(t.ansi2);
   return h_flex().absolute().bottom(1).right(1).size(12).rounded(6).bg(t.background).items_center().justify_center().child(mark);

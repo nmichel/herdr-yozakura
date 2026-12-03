@@ -104,10 +104,13 @@ against the cards.
 
 ## How it behaves
 
-- Statuses everywhere: working spins (`working` color), blocked shows a warning (`blocked`
-  color), idle and done show a green dot. An idle or done Claude Code agent with commands still
-  running in its background spins in green instead (agent cards, thumbnails, pane headers, its
-  space's row): it does nothing, but something runs. A space shows the most pressing of its
+- Statuses everywhere: working turns braille frames, about 8 a second (`working` color),
+  blocked shows a warning (`blocked` color), idle and done show a green dot. An idle or done
+  Claude Code agent with commands still running in its background shows a still green clock
+  instead (agent cards, thumbnails, pane headers, its space's row): it does nothing, but
+  something runs. Every animation frame redraws the whole window, hence slow text frames
+  rather than a spinning icon, and nothing that moves for background commands, which can run
+  for hours. A space shows the most pressing of its
   agents' states: one waiting for you, else one working, else one with background commands,
   else the green dot (done reads as idle); a space without agents shows nothing.
 - Background commands: every 3 s, `yozakura-agents` lists the shells Claude Code runs its
@@ -349,7 +352,7 @@ real one (agent cards show account emails):
 - the side panel on Commits, and a commit picked as a click would (Commits' demo copy picks
   `lantern`'s second commit once loaded), its detail at 480 px;
 - one agent idle with a command left in its background (a child shell whose arguments hold
-  `shell-snapshots`), so its space shows the green spinner;
+  `shell-snapshots`), so its space shows the green clock;
 - closed with `app.quit`, not killed: a killed window installs a waiting update at its next
   start, and the app is the person's too.
 
@@ -371,9 +374,9 @@ real one (agent cards show account emails):
 - Focusing the pane of an agent whose card is scrolled out of the list brings the card into view.
 - With `extras/programs.example.json` as `programs.json`, + offers Claude Work and Claude
   Personal, and no Claude Code.
-- A Claude Code agent that ends its turn with a command in the background (`sleep 60`) spins
-  in green, its card counts 1 and its space's row spins in green, within 3 s; all go when the
-  command ends.
+- A Claude Code agent that ends its turn with a command in the background (`sleep 60`) shows
+  a green clock, its card counts 1 and its space's row shows a green clock, within 3 s; all go
+  when the command ends.
 - Clicking a commit in Commits opens the detail with its message, files and diff; clicking it
   again closes it; picking Files closes it too.
 - The detail's ‹ makes it 80 px wider and › narrower, Commits keeping its width; dragging the

@@ -41,16 +41,20 @@ function find(node, id) {
   return null;
 }
 
+// Working: braille frames, ~8 a second: each animation frame redraws the whole window.
+const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+const spinner = (color, size = 13) => div().text_size(size).text_color(color).frames(SPIN, 120).child(SPIN[0]);
+
 // A pane's activity, as in yozakura-agents: working spins, blocked (waiting for you)
-// warns, idle and done show a green dot (a green spinner while background commands run).
+// warns, idle and done show a green dot (a green clock while background commands run).
 // A pane without an agent has no status.
 function status(t, s, busy = false) {
   const slot = h_flex().size(14).flex_none().items_center().justify_center();
-  if (s === "working") return slot.child(svg("mods/yozakura-chrome/spinner.svg").size(12).text_color(t.working).spin(900));
+  if (s === "working") return slot.child(spinner(t.working));
   if (s === "blocked") return slot.child(svg("mods/yozakura-agents/warning.svg").size(14).text_color(t.blocked));
-  // Idle, with commands still running in its background (yozakura-agents finds them): the
-  // spinner, in idle green.
-  if (busy) return slot.child(svg("mods/yozakura-chrome/spinner.svg").size(12).text_color(t.ansi2).spin(900));
+  // Idle, with commands still running in its background (yozakura-agents finds them): a clock,
+  // in idle green.
+  if (busy) return slot.child(svg("mods/yozakura-chrome/clock.svg").size(12).text_color(t.ansi2));
   return slot.child(div().size(8).rounded(4).bg(t.ansi2));
 }
 
