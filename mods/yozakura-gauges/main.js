@@ -1,5 +1,6 @@
 // Yozakura: this computer's load, as four gauges over the sidebar's footer: CPU, memory,
-// disk and network. Read every 2 s from macOS's own tools (one shell, nothing installed):
+// disk and network. Read every 2 s from macOS's own tools, run side by side without a shell
+// (nothing installed; hw.memsize read once):
 //   CPU      iostat's second sample (1 s): 100 − idle;
 //   memory   vm_stat, as Activity Monitor's "memory used": app (anonymous − purgeable),
 //            wired and compressed pages, over hw.memsize;
@@ -32,8 +33,6 @@ function find(node, id) {
 // The sidebar's rail goes by its width, as in yozakura-chrome.
 const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 112;
 
-const SCRIPT = "iostat -C -c 2 -w 1 | tail -1; echo @; vm_stat; echo @; sysctl -n hw.memsize; echo @; netstat -ibn";
-
 function rate(bytes) {
   if (bytes < 1e3) return `${Math.round(bytes)} B/s`;
   if (bytes < 1e6) return `${Math.round(bytes / 1e3)} KB/s`;
@@ -55,10 +54,18 @@ export default class Gauges extends View {
     this.reading = true;
     cx.spawn(async (cx) => {
       try {
-        const r = await exec("sh", ["-c", SCRIPT]);
-        const [io, vm, total, net] = r.stdout.split("@\n");
-        // iostat: per disk KB/t tps MB/s, then us sy id and the three load averages.
-        const f = io.trim().split(/\s+/).map(Number);
+        // Each read spawns processes, so the fewest: three tools at once, no shell around them.
+        this.memTotal ??= Number((await exec("/usr/sbin/sysctl", ["-n", "hw.memsize"])).stdout.trim());
+        const netAt = Date.now();
+        const [io, vmRead, netRead] = await Promise.all([
+          exec("/usr/sbin/iostat", ["-C", "-c", "2", "-w", "1"]),
+          exec("/usr/bin/vm_stat", []),
+          exec("/usr/sbin/netstat", ["-ibn"]),
+        ]);
+        const vm = vmRead.stdout, net = netRead.stdout;
+        // iostat's last line (its second sample): per disk KB/t tps MB/s, then us sy id and the
+        // three load averages.
+        const f = io.stdout.trim().split("\n").pop().trim().split(/\s+/).map(Number);
         const disks = f.slice(0, f.length - 6);
         let disk = 0;
         for (let i = 2; i < disks.length; i += 3) disk += disks[i] * 1e6;
@@ -66,7 +73,7 @@ export default class Gauges extends View {
         const page = Number(/page size of (\d+)/.exec(vm)?.[1] ?? 16384);
         const pages = (name) => Number(new RegExp(`${name}:\\s+(\\d+)`).exec(vm)?.[1] ?? 0);
         const memUsed = (pages("Anonymous pages") - pages("Pages purgeable") + pages("Pages wired down") + pages("Pages occupied by compressor")) * page;
-        const memTotal = Number(total.trim());
+        const memTotal = this.memTotal;
         // netstat -ib: one <Link#n> row per interface; bytes in and out are 4th and 2nd from the end.
         let inB = 0, outB = 0;
         for (const line of net.split("\n")) {
@@ -75,10 +82,9 @@ export default class Gauges extends View {
           inB += Number(c[c.length - 5]);
           outB += Number(c[c.length - 2]);
         }
-        const now = Date.now();
         const last = this.net;
-        this.net = { at: now, in: inB, out: outB };
-        const dt = last ? (now - last.at) / 1000 : 0;
+        this.net = { at: netAt, in: inB, out: outB };
+        const dt = last ? (netAt - last.at) / 1000 : 0;
         const per = (a, b) => (dt > 0 && a >= b ? (a - b) / dt : 0);
         this.load = {
           cpu: Math.max(0, Math.min(100, cpu)),

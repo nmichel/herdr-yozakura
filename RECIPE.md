@@ -115,7 +115,8 @@ against the cards.
   else the green dot (done reads as idle); a space without agents shows nothing.
 - Background commands: every 3 s, `yozakura-agents` lists the shells Claude Code runs its
   commands in (`ps`, arguments holding `shell-snapshots`) under each local Claude agent's
-  process (`hc get`: `foreground.pid`). While the agent works, only shells older than its turn
+  process (`hc get`: `foreground.pid`, kept 30 s since it changes only when claude restarts,
+  each `hc get` being a process). While the agent works, only shells older than its turn
   count: the others may be the turn's own. A command started during a turn therefore shows once
   the turn ends. Sub-agents running in the background don't show.
 - The + menu: Herdr's agents, and the entries of `programs.json` with a `run`; a built-in agent
@@ -215,9 +216,10 @@ Mods (each `place: "none"`):
 - `yozakura-agents`: agents list, sort popup (`props: {sortMenu: true}`), dancers, the safety
   net that brings lost terminals back (`terminal.keep`), the background commands' scan (`exec`
   of `ps`, `hc get`).
-- `yozakura-gauges`: the load gauges; every 2 s one `exec` of `sh` running `iostat` (CPU,
-  disks; a 1 s sample), `vm_stat` and `sysctl hw.memsize` (memory as Activity Monitor's "memory
-  used"), `netstat -ib` (bytes of the `en*` interfaces, between two reads). macOS only.
+- `yozakura-gauges`: the load gauges; every 2 s three `exec`s side by side, no shell:
+  `iostat` (CPU, disks; a 1 s sample), `vm_stat` (memory as Activity Monitor's "memory used",
+  over `sysctl hw.memsize`, read once), `netstat -ib` (bytes of the `en*` interfaces, between
+  two reads). macOS only.
 - `yozakura-tabs`: the bar; also the desktop name field (`props: {desktop}`, a popup).
 - `yozakura-pane`: pane headers, drop zones, dock (`terminal.park` + `terminal.keep` +
   `pane.swap`) and undock.

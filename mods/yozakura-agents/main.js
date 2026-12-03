@@ -107,6 +107,7 @@ const spinner = (color, size = 13) => div().text_size(size).text_color(color).fr
 const DANCERS = [["godzilla", 40], ["cat", 37], ["maiko", 34], ["teddy", 39], ["samurai", 34], ["salaryman", 35], ["kabuki", 36], ["panda", 39], ["daruma", 40]];
 const DANCER_HEIGHT = 40;
 const DIMMED_DANCER_OPACITY = 0.4;
+const PID_TTL = 30000; // ms: how long scan trusts an agent's claude pid
 function dancer(a) {
   let n = Number.isInteger(a.seq) ? a.seq : 0;
   if (!Number.isInteger(a.seq)) for (const ch of a.address) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
@@ -156,6 +157,8 @@ export default class Agents extends View {
   // outlives the agent's turn: a shell alive while the agent isn't working, or started before
   // its current turn, is in the background. One started during the turn counts once the turn
   // ends. Background sub-agents run inside claude and aren't seen.
+  // An agent's claude process (`hc get`) changes only when claude restarts: asked again every
+  // PID_TTL rather than on every scan, each `hc get` being a process of its own.
   scan(cx) {
     if (this.scanning) return;
     const claude = agents().filter((a) => a.program?.key === "claude" && !a.address.includes("/"));
@@ -164,12 +167,22 @@ export default class Agents extends View {
       return;
     }
     this.scanning = true;
+    this.pids ??= new Map(); // address -> { pid, at }
     cx.spawn(async (cx) => {
       try {
+        const asked = Date.now();
+        const fresh = (a) => asked - (this.pids.get(a.address)?.at ?? 0) < PID_TTL;
+        const stale = claude.filter((a) => !fresh(a));
         const [ps, ...found] = await Promise.all([
           exec("sh", ["-c", "ps -axo pid=,ppid=,etime=,args= | awk '/[s]hell-snapshots/ {print $1, $2, $3}'"]),
-          ...claude.map((a) => hc(["get", a.address]).catch(() => null)),
+          ...stale.map((a) => hc(["get", a.address]).catch(() => null)),
         ]);
+        stale.forEach((a, i) => {
+          let pid = null;
+          try { pid = JSON.parse(found[i]?.stdout ?? "null")?.foreground?.pid ?? null; } catch {}
+          if (pid) this.pids.set(a.address, { pid, at: asked });
+        });
+        for (const address of this.pids.keys()) if (!claude.some((a) => a.address === address)) this.pids.delete(address);
         // etime: [[dd-]hh:]mm:ss
         const age = (s) => {
           const [d, rest] = s.includes("-") ? s.split("-") : ["0", s];
@@ -181,9 +194,8 @@ export default class Agents extends View {
         });
         const now = Date.now();
         const next = new Map();
-        claude.forEach((a, i) => {
-          let pid = null;
-          try { pid = JSON.parse(found[i]?.stdout ?? "null")?.foreground?.pid ?? null; } catch {}
+        claude.forEach((a) => {
+          const pid = this.pids.get(a.address)?.pid;
           if (!pid) return;
           const turn = a.status === "working" ? this.since(a) - 3000 : Infinity;
           const n = shells.filter((s) => s.ppid === pid && now - s.age * 1000 < turn).length;
