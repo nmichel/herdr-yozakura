@@ -17,13 +17,13 @@ everything, the theme's sky (`backgrounds/<theme>.png`, 3000×2000, `cover`): a 
 (by day, a pale sun) top right, a cherry branch across the top, mist bands, falling petals,
 seigaiha waves at the bottom.
 
-Every card is a shoji (`yozakura-chrome/settings.json`: `shoji`, on unless `false`): a frame
+Every card is a shoji (the layout's option Shoji, in Settings › Look, on by default): a frame
 of plain wood (5 px around panes, 4 px around cards, 4 px radius) around the theme's washi
 (`mods/yozakura-chrome/shoji/paper-<theme>.jpg`, `cover`), and title bars that are rails of
 grained wood (`wood-hinoki.png` for Haru-gasumi, `wood-kuri.png`, dark chestnut, for the
 others) with a 1 px darker line under them. Corners inside (agent cards, space rows) are
 nearly square (3 px). Without shoji: 14 px radius, a 1 px `border`, filled with the theme's
-color at 85 % opacity (`opacity`, and `main_opacity` for the panes).
+color at 85 % opacity (the options Card opacity and Pane opacity: solid, 85, 70 or 50 %).
 
 - **Sidebar** (268 px, 44–480): five cards, 12 px apart.
   - Brand (38 px): the Herdr logo and "Herdr"; Search (opens `picker`) and the sidebar toggle.
@@ -202,7 +202,9 @@ root (row; background image, titlebar none, theme yozakura)
 Mods (each `place: "none"`):
 
 - `yozakura-chrome`: the brand card and, with `{footer: true}`, the footer. The brand copy reads
-  its own `settings.json` (`readTextFile` + `watchFolder`), shares `yozakura.opacity`,
+  the layout's `options` (`layoutOptions()`: `shoji`, `opacity`, `main_opacity`, the opacities
+  as strings), twice a second, else its own `settings.json` (`readTextFile` + `watchFolder`),
+  where they were before layout options; shares `yozakura.opacity`,
   `yozakura.mainOpacity` and `yozakura.shoji` (the theme's shoji kit: textures, frame color,
   inks; null when off), and rewrites the layout (`layout.set`) to match the theme shown: its
   sky on the root; with shoji, the frame and washi of the main pane and of the cards (every
@@ -371,8 +373,8 @@ real one (agent cards show account emails):
   bar, the focus stays on the panel it left, and no "Terminal brought back" toast follows.
 - With shoji, every pane and card has a wooden frame around washi and the panes' headers are
   rails of grained wood; the focused one has the accent line. In Haru-gasumi the wood is pale
-  hinoki, in Yūgure and Tsukiyo dark chestnut on indigo paper. `"shoji": false` brings back
-  plain rounded cards within a second.
+  hinoki, in Yūgure and Tsukiyo dark chestnut on indigo paper. Turning Shoji off in Settings ›
+  Look brings back plain rounded cards within a second.
 - Focusing the pane of an agent whose card is scrolled out of the list brings the card into view.
 - With `extras/programs.example.json` as `programs.json`, + offers Claude Work and Claude
   Personal, and no Claude Code.

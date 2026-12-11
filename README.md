@@ -68,8 +68,10 @@ the menu, and replaces the built-in agent that starts the same command.
 - `extras/shoji-textures.py`: draws the shoji's papers (one per theme) and woods (hinoki,
   chestnut) as SVGs (`python3 extras/shoji-textures.py out-folder`), to render again (papers
   2400×1600, woods 4000×60, under new names) into `mods/yozakura-chrome/shoji/`.
-- `mods/yozakura-chrome/settings.json`: `shoji` (`false`: plain rounded cards instead of the
-  shoji), `opacity` (plain cards) and `main_opacity` (plain panes), 0 to 1.
+- Settings › Look, in the layout's card: Shoji (off: plain rounded cards instead of the shoji),
+  Card opacity and Pane opacity (without shoji: solid, 85, 70 or 50 %). A Herdr without layout
+  options reads them from `mods/yozakura-chrome/settings.json` instead: `shoji`, `opacity`,
+  `main_opacity` (0 to 1).
 
 ## Updating this folder
 

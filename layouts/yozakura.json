@@ -316,5 +316,61 @@
     24,
     24
   ],
-  "preview": "layouts/yozakura.svg"
+  "preview": "layouts/yozakura.svg",
+  "options": {
+    "shoji": {
+      "kind": "switch",
+      "label": "Shoji",
+      "description": "Every pane a sliding door: a wooden frame around washi paper. Off: plain rounded cards over the sky.",
+      "default": true
+    },
+    "opacity": {
+      "kind": "choice",
+      "label": "Card opacity",
+      "description": "How much of the sky shows through the sidebar's cards and the status bar, without shoji.",
+      "default": "0.85",
+      "choices": [
+        {
+          "value": "1",
+          "label": "Solid"
+        },
+        {
+          "value": "0.85",
+          "label": "85 %"
+        },
+        {
+          "value": "0.7",
+          "label": "70 %"
+        },
+        {
+          "value": "0.5",
+          "label": "50 %"
+        }
+      ]
+    },
+    "main_opacity": {
+      "kind": "choice",
+      "label": "Pane opacity",
+      "description": "How much of the sky shows through the terminals' panes, without shoji.",
+      "default": "0.85",
+      "choices": [
+        {
+          "value": "1",
+          "label": "Solid"
+        },
+        {
+          "value": "0.85",
+          "label": "85 %"
+        },
+        {
+          "value": "0.7",
+          "label": "70 %"
+        },
+        {
+          "value": "0.5",
+          "label": "50 %"
+        }
+      ]
+    }
+  }
 }

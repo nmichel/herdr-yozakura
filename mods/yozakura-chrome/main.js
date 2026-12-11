@@ -2,13 +2,13 @@
 // See THIRD_PARTY_NOTICES.md in the yozakura repository.
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { theme, run, props, window, shared, setShared, updates, layout, settings, appHome, readTextFile, watchFolder } from "herdr";
+import { theme, run, props, window, shared, setShared, updates, layout, layoutOptions, settings, appHome, readTextFile, watchFolder } from "herdr";
 import { startProjects } from "./projects.js";
 
 // A #rrggbb color at an opacity (0..1), as #rrggbbaa. Other colors stay as they are.
 const fade = (c, o) => typeof o !== "number" || o >= 1 || !/^#[0-9a-f]{6}$/i.test(c)
   ? c : c + Math.round(Math.max(0, o) * 255).toString(16).padStart(2, "0");
-// The cards' fill at "opacity" in this mod's settings.json (1 when unset).
+// The cards' fill at the layout's "opacity" option (1 when unset).
 const islandFill = (c) => fade(c, shared("yozakura.opacity"));
 
 // Each of the layout's themes (tsukiyo, yugure, harugasumi) brings its own sky, drawn by
@@ -21,7 +21,7 @@ const SKIES = {
   "harugasumi": "backgrounds/harugasumi.png",
 };
 
-// The shoji look (on unless "shoji": false in settings.json): every pane a sliding door, a wooden frame
+// The shoji look (the layout's "shoji" option, on unless turned off): every pane a sliding door, a wooden frame
 // around washi. Each theme's kit: its textures (drawn by backgrounds/shoji.py), the frame's
 // color (the pane border, plain), the line under a rail, the inks that read on its wood (at
 // least 4.5:1 on its grain) and a hover tint over it. Shared as "yozakura.shoji" for the mods that draw
@@ -45,11 +45,29 @@ const SHOJI = {
 };
 let shojiWanted = false;
 
+// The look's three choices: the layout's options, under Settings › Look (shoji; opacity and
+// main_opacity, kept as strings there: "0.85"). Where Herdr has no layout options, this mod's
+// settings.json, which held them before. Shared with every yozakura mod as yozakura.opacity
+// and yozakura.mainOpacity; then the layout follows (applyLook).
+let fileLook = {};
+const clamp = (v) => (typeof v === "number" && !Number.isNaN(v) ? Math.min(1, Math.max(0, v)) : 1);
+function shareLook() {
+  let options = {};
+  try { options = layoutOptions() ?? {}; } catch {}
+  const pick = (k) => (k in options ? options[k] : fileLook[k]);
+  const number = (v) => (typeof v === "string" ? parseFloat(v) : v);
+  const o = clamp(number(pick("opacity"))), main = clamp(number(pick("main_opacity")));
+  shojiWanted = pick("shoji") !== false; // on unless turned off
+  if (shared("yozakura.opacity") !== o) setShared("yozakura.opacity", o);
+  if (shared("yozakura.mainOpacity") !== main) setShared("yozakura.mainOpacity", main);
+  applyLook();
+}
+
 // What the layout should hold for the theme shown, rewritten there since it isn't a mod's:
 // the sky; the main pane's fill, which "main_opacity" fades (the theme's background at that
 // opacity; at 1, the plain theme color), or with shoji its washi, and its frame. Only writes
-// when something differs; runs at start, when settings.json changes, and every second, to
-// follow a theme picked meanwhile.
+// when something differs; runs at start, when settings.json changes, and twice a second, to
+// follow an option or a theme picked meanwhile.
 function applyLook() {
   const root = layout();
   const pane = find(root, "main")?.content?.pane;
@@ -144,25 +162,19 @@ function toggleSidebar() {
 }
 
 export default class WorkspaceChrome extends View {
-  // The header copy reads settings.json and shares both opacities with every yozakura mod,
-  // again whenever the file changes.
+  // The header copy shares the look (see shareLook): from the layout's options, read twice a
+  // second, and from settings.json, read again whenever it changes.
   init(p, cx) {
     if (p?.footer) return;
     const dir = `${appHome()}/mods/yozakura-chrome`;
-    const clamp = (v) => (typeof v === "number" ? Math.min(1, Math.max(0, v)) : 1);
     cx.spawn(async () => {
       for (;;) {
-        let s = {};
-        try { s = JSON.parse((await readTextFile(`${dir}/settings.json`)) ?? "{}"); } catch {}
-        const o = clamp(s.opacity), main = clamp(s.main_opacity);
-        shojiWanted = s.shoji !== false; // on unless turned off
-        if (shared("yozakura.opacity") !== o) setShared("yozakura.opacity", o);
-        if (shared("yozakura.mainOpacity") !== main) setShared("yozakura.mainOpacity", main);
-        applyLook();
+        try { fileLook = JSON.parse((await readTextFile(`${dir}/settings.json`)) ?? "{}"); } catch { fileLook = {}; }
+        shareLook();
         await watchFolder(dir);
       }
     });
-    cx.timer.every(1000, () => applyLook());
+    cx.timer.every(500, () => shareLook());
     startProjects(cx); // mods of your own tied to a repository (see projects.js)
   }
   button(id, label, action) {
