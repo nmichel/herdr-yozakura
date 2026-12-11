@@ -5,7 +5,7 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
-import { agents, spaces, terminals, panes, focused, home, run, notify, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, exec, hc } from "herdr";
+import { agents, spaces, terminals, panes, focused, home, run, notify, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, exec, hc, setBadge } from "herdr";
 
 // How long a terminal may be without a tab before it's brought back (see recover()).
 const LOST_GRACE = 10000;
@@ -149,6 +149,16 @@ export default class Agents extends View {
     // What a previous run shared is stale until the first scan.
     if (Object.keys(shared("yozakura.background") ?? {}).length) setShared("yozakura.background", {});
     cx.timer.every(3000, (cx) => this.scan(cx));
+    // The Dock icon's badge: how many agents need you (blocked), on any machine; none, no badge.
+    this.badge = null;
+    const badge = () => {
+      const n = agents().filter((a) => a.status === "blocked").length;
+      if (n === this.badge) return;
+      this.badge = n;
+      setBadge(n ? String(n) : null);
+    };
+    badge();
+    cx.timer.every(1000, badge);
   }
 
   // Claude Code's background commands (run_in_background, a command sent to the background,

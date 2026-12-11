@@ -217,7 +217,8 @@ Mods (each `place: "none"`):
   and `hc machine ls`; watches the repos it shows.
 - `yozakura-agents`: agents list, sort popup (`props: {sortMenu: true}`), dancers, the safety
   net that brings lost terminals back (`terminal.keep`), the background commands' scan (`exec`
-  of `ps`, `hc get`).
+  of `ps`, `hc get`), and the Dock icon's badge: how many agents need you (`setBadge`, checked
+  every second; no badge when none does).
 - `yozakura-gauges`: the load gauges; every 2 s three `exec`s side by side, no shell:
   `iostat` (CPU, disks; a 1 s sample), `vm_stat` (memory as Activity Monitor's "memory used",
   over `sysctl hw.memsize`, read once), `netstat -ib` (bytes of the `en*` interfaces, between
