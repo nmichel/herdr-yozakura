@@ -3,11 +3,13 @@
 // The bar on top: one thumbnail per desktop (a Herdr tab: the panels docked together; a lone
 // panel is a desktop of its own), then the actions card on the right; under them, when the
 // shown desktop has several panels, one thumbnail per panel.
+// Desktops that don't fit are counted at either end instead of a scrollbar: a click on a count
+// brings the nearest hidden one into view. The shown desktop is always brought into view.
 // A click on another desktop shows it; a click on the shown one opens, under its thumbnail,
 // its name to edit (see list()). Double-click: Herdr's rename dialog.
 
 import { View, div, svg, image } from "gpui-kit";
-import { h_flex, v_flex, InputState, Input } from "gpui-base";
+import { h_flex, v_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { spaces, panes, agents, run, openOverlay, closeOverlay, props, theme, window, shared, setShared, layout, settings, exec } from "herdr";
 
 // Whether the system says the left button is up (macOS: NSEvent's pressed buttons, via
@@ -94,7 +96,7 @@ const desktopLabel = (c, ps, titles) => desktopName(c, ps) ?? (ps[0] ? panelName
 // open it again: the thumbnail toggles it. Shared by the bar and the field, two copies of this mod.
 let listClosed = { desktop: null, at: 0 };
 // The bar's rows: the desktops, then (the shown desktop having several panels) its panels.
-const ROW = 38, STRIP = 30, STRIP_GAP = 6;
+const ROW = 38, STRIP = 30, STRIP_GAP = 6, DESK_GAP = 3;
 
 export default class Tabs extends View {
   init(_props, cx) {
@@ -104,6 +106,15 @@ export default class Tabs extends View {
     this.press = null; // { key, x, y, started }: a press on a thumbnail that may become a dock drag
     this.asked = null; // the bar height last asked for (layout.resize), until the layout has it
     this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}");
+    // The desktops' scroll, each thumbnail's width (by tab id) and the shown one last brought
+    // into view: what the counts at either end are worked out from (see hiddenDesks).
+    this.deskScroll = ScrollHandle.new();
+    this.deskWidths = new Map();
+    this.deskShown = null;
+    // A trackpad can scroll the row, and a revealed desktop lands after the frame that asked:
+    // redraw when the scroll has moved since the last one, so the counts follow.
+    this.deskSeen = "";
+    cx.timer.every(250, (cx) => { if (this.deskKey() !== this.deskSeen) cx.notify(); });
     // A drag ends with the button's release: dropped where a target takes it, else cancelled.
     // Over a terminal (drawn by the app) no mod hears that release, so while something is
     // dragged the system is asked whether the button is still down; once it isn't and no target
@@ -117,6 +128,31 @@ export default class Tabs extends View {
         if (JSON.stringify(shared("yozakura.dock.drag") ?? null) === pending) setShared("yozakura.dock.drag", null);
       }
     });
+  }
+
+  // Where the desktops' row stands: its scroll, its visible width, its content's width.
+  deskKey() {
+    try {
+      const o = this.deskScroll.offset(), v = this.deskScroll.viewport_size(), c = this.deskScroll.content_size();
+      return `${Math.round(o.x)}/${Math.round(v.width)}/${Math.round(c.width)}`;
+    } catch { return ""; }
+  }
+  // How many desktops are hidden, wholly or partly, past each end of the row, and the nearest
+  // hidden one on each side (its index), from the thumbnails' measured widths.
+  hiddenDesks(tabs) {
+    const none = { left: 0, right: 0, nearLeft: -1, nearRight: -1 };
+    let o, v;
+    try { o = this.deskScroll.offset().x; v = this.deskScroll.viewport_size().width; } catch { return none; }
+    if (!(v > 0) || tabs.some((c) => !this.deskWidths.has(c.id))) return none;
+    const out = { ...none };
+    let x = 0;
+    tabs.forEach((c, i) => {
+      const w = this.deskWidths.get(c.id);
+      if (x < o - 1) { out.left++; out.nearLeft = i; }
+      else if (x + w > o + v + 1) { out.right++; if (out.nearRight < 0) out.nearRight = i; }
+      x += w + DESK_GAP;
+    });
+    return out;
   }
 
   // A press on a thumbnail that moves 6px, or leaves it, drags it: a panel's terminal docks
@@ -273,6 +309,7 @@ export default class Tabs extends View {
       const name = desktopLabel(c, ps, titles);
       const on = c.active;
       return h_flex().id(`desk-${c.id}`).h_full().px(14).gap(7).items_center().flex_none().text_size(12)
+        .on_size_change((size, cx) => { if (this.deskWidths.get(c.id) !== size.width) { this.deskWidths.set(c.id, size.width); cx.notify(); } })
         .when(!kit, el => el.bg(islandFill(t.surface)))
         .when(true, el => plaque(el, on, 14)) // as tall and round as the Herdr card
         .text_color(on ? t.accent : t.muted)
@@ -380,9 +417,25 @@ export default class Tabs extends View {
           else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
         }).child(svg(icon).size(14)).child(label);
     };
+    // The shown desktop comes into view when it changes; then the counts at either end say how
+    // many others don't fit, and a click on one brings the nearest of them into view.
+    const shownIndex = shown.findIndex((c) => c.active);
+    if (shownIndex >= 0 && shown[shownIndex].id !== this.deskShown) { this.deskShown = shown[shownIndex].id; this.deskScroll.scroll_to_item(shownIndex); }
+    this.deskSeen = this.deskKey();
+    const hidden = this.hiddenDesks(shown);
+    const count = (id, n, near, left) => h_flex().id(id).h(26).px(8).gap(3).flex_none().items_center().rounded(kit ? 4 : 13)
+      .text_size(11.5).text_color(t.dim).when(Boolean(kit), (el) => el.bg(t.background).border(2).border_color(kit.frame))
+      .when(!kit, (el) => el.bg(islandFill(t.surface)).border(1).border_color(t.border))
+      .hover((s) => s.text_color(t.foreground)).cursor_pointer()
+      .tooltip(`${n} more desktop${n > 1 ? "s" : ""} ${left ? "before" : "after"}`)
+      .on_mouse_down("left", stop).on_click((_e, cx) => { this.deskScroll.scroll_to_item(near); cx.notify(); })
+      .child(left ? `‹ ${n}` : `${n} ›`);
     const desktops = h_flex().id("desktops").h(ROW).flex_none().w_full().min_w(0).pl(lightsPadding).gap(3).items_center()
       .on_scroll_wheel(e => { if (Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next"); })
-      .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(3).overflow_x_scrollbar().children(shown.map(desktop)))
+      .when(hidden.left > 0, (el) => el.child(count("desk-more-left", hidden.left, hidden.nearLeft, true)))
+      .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(DESK_GAP).overflow_x_scroll()
+        .track_scroll(this.deskScroll).children(shown.map(desktop)))
+      .when(hidden.right > 0, (el) => el.child(count("desk-more-right", hidden.right, hidden.nearRight, false)))
       // The buttons on the right share one card, like the sidebar's, flush with the main panel's right edge.
       .child(h_flex().id("tab-actions").flex_none().h_full().px(10).gap(2).items_center()
         .when(!kit, el => el.rounded(14).bg(islandFill(t.chrome)).border(1).border_color(t.border))

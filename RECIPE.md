@@ -56,7 +56,10 @@ color at 85 % opacity (the options Card opacity and Pane opacity: solid, 85, 70 
 - **Top bar** (38 px; 74 px when the shown desktop has several panels):
   - One pill per desktop (a Herdr tab): a screen icon (whole for one panel, split for several),
     its name, a count badge for several panels, the most urgent status; the shown one outlined
-    and colored in the accent, with × when it has a single panel.
+    and colored in the accent, with × when it has a single panel. Pills that don't fit are
+    counted at either end, as Herdr's own tabs do: "‹ 2" and "5 ›", a plaque like the pills
+    (no scrollbar); a click brings the nearest hidden one into view, and the shown desktop
+    always comes into view.
   - On the right, a card: + (new terminal or agent, `yozakura-new-menu`), Files, Changes, Commits
     (window buttons too where the system draws none).
   - Under it (30 px), when the shown desktop has several panels: one pill per panel (program
